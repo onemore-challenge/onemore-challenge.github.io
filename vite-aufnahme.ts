@@ -61,8 +61,8 @@ export function aufnahmePlugin(): Plugin {
     name: "testaufnahmen",
     apply: "serve",
     configureServer(server) {
-      server.middlewares.use("/one-more/__aufnahme", empfangeAufnahme("aufnahmen"))
-      server.middlewares.use("/one-more/__diagnose", empfangeDiagnose("aufnahmen"))
+      server.middlewares.use("/__aufnahme", empfangeAufnahme("aufnahmen"))
+      server.middlewares.use("/__diagnose", empfangeDiagnose("aufnahmen"))
     },
   }
 }

@@ -1,5 +1,5 @@
 /** Öffentlich sichtbar. Name und Anschrift hier nur eintragen, wenn sie wirklich im Netz stehen sollen. */
-const KONTAKT = "https://github.com/david-zpg/one-more/issues"
+const KONTAKT = "https://github.com/onemore-challenge/onemore-challenge.github.io/issues"
 
 export function DatenschutzSeite({ onZurueck }: { onZurueck: () => void }) {
   return (

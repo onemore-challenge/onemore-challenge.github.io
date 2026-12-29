@@ -15,7 +15,7 @@ it("baut einen täglichen Termin mit Hinweis zur Startzeit, von Januar bis Dezem
   expect(t).toContain("\r\nDTSTART:20270101T183000\r\n")
   expect(t).toContain("\r\nRRULE:FREQ=DAILY;UNTIL=20271231T235959\r\n")
   expect(t).toContain("\r\nTRIGGER:PT0M\r\n")
-  expect(t).toContain("https://david-zpg.github.io/one-more/")
+  expect(t).toContain("https://onemore-challenge.github.io/")
   for (const zeile of t.split("\r\n")) expect(new TextEncoder().encode(zeile).length).toBeLessThanOrEqual(75)
 })
 

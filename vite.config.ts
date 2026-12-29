@@ -13,7 +13,7 @@ try {
 }
 
 export default defineConfig(({ mode }) => ({
-  base: "/one-more/",
+  base: "/",
   // Modus „handy“: https im eigenen WLAN, sonst gibt das Handy die Kamera nicht frei.
   plugins: [react(), aufnahmePlugin(), erinnerungPlugin(), mode === "handy" && basicSsl()],
 }))

@@ -1,4 +1,4 @@
-const APP = "https://david-zpg.github.io/one-more/"
+const APP = "https://onemore-challenge.github.io/"
 const TITEL = "One More: Liegestütze"
 const REGEL = "RRULE:FREQ=DAILY;UNTIL=20271231T235959"
 
@@ -24,7 +24,7 @@ export const kalender = (zeit: string) =>
     "PRODID:-//One More//DE",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    `UID:one-more-${zeit.replace(":", "")}@david-zpg.github.io`,
+    `UID:one-more-${zeit.replace(":", "")}@onemore-challenge.github.io`,
     "DTSTAMP:20261228T000000Z",
     `DTSTART:${zeitpunkt(zeit)}`,
     "DURATION:PT10M",
