@@ -41,7 +41,7 @@ export function DatenschutzSeite({ onZurueck }: { onZurueck: () => void }) {
       </section>
       <section>
         <h2>Wo die Daten liegen</h2>
-        <p>Der Online-Speicher läuft bei Supabase, die Seite liegt bei GitHub. Beide sehen beim Aufrufen technisch bedingt deine IP-Adresse. Auf deinem Handy merkt sich der Browser deinen Stand und deine Anmeldung. Cookies nutzt die App nicht.</p>
+        <p>Der Online-Speicher läuft bei Supabase, die Seite liegt bei GitHub. Beide sehen beim Aufrufen technisch bedingt deine IP-Adresse. Auf deinem Handy merkt sich der Browser deinen Stand und deine Anmeldung. Trägst du dein Körpergewicht ein, bleibt es nur dort: Es wird nicht verschickt, und niemand sonst sieht es. Cookies nutzt die App nicht.</p>
       </section>
       <section>
         <h2>Löschen und Fragen</h2>

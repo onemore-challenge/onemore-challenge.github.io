@@ -201,7 +201,8 @@ type KontoProps = {
   online: "offen" | "ok" | "fehler" | "weg"
   hatPasswort: boolean
   onPasswort: () => void
-  onWeg: () => void
+  /** true: Das Konto ist gelöscht, nicht nur abgemeldet. */
+  onWeg: (geloescht: boolean) => void
 }
 
 export function KontoBereich({ konto, online, hatPasswort, onPasswort, onWeg }: KontoProps) {
@@ -214,10 +215,10 @@ export function KontoBereich({ konto, online, hatPasswort, onPasswort, onWeg }: 
     setFehler("")
     try {
       await rufe("loeschen", { code: konto.code })
-      onWeg()
+      onWeg(true)
     } catch (e) {
       // Schon auf einem anderen Handy gelöscht: Dann ist hier nur noch aufzuräumen.
-      if (istWeg(e)) return onWeg()
+      if (istWeg(e)) return onWeg(true)
       setFehler(fehlerText(e))
       setLaeuft(false)
     }
@@ -228,7 +229,7 @@ export function KontoBereich({ konto, online, hatPasswort, onPasswort, onWeg }: 
       <section className="konto">
         <h2>Du bist auf diesem Handy abgemeldet</h2>
         <p>Das Passwort von {konto.name} wurde geändert oder das Konto gelöscht.</p>
-        <button className="haupt" onClick={onWeg}>
+        <button className="haupt" onClick={() => onWeg(false)}>
           Neu anmelden
         </button>
       </section>
@@ -254,7 +255,7 @@ export function KontoBereich({ konto, online, hatPasswort, onPasswort, onWeg }: 
           <button
             className="gefahr"
             disabled={laeuft}
-            onClick={frage === "loeschen" ? loeschen : onWeg}
+            onClick={frage === "loeschen" ? loeschen : () => onWeg(false)}
           >
             {frage === "loeschen" ? "Endgültig löschen" : "Abmelden"}
           </button>

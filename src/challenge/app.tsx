@@ -25,6 +25,9 @@ import type { FeedbackAktion, FeedbackStand } from "./feedback"
 import { FeedbackSeite, Postfach } from "./feedback-seite"
 import { FARBEN, gemerkteFarbe, waehleFarbe } from "./farbe"
 import { Feier } from "./feier"
+import { gedrueckt, gehoert, KEIN_GEWICHT, ladeGewicht, meinGewicht } from "./gewicht"
+import type { Gewicht } from "./gewicht"
+import { Kilos, KiloSatz } from "./gewicht-ansicht"
 import { gruppeZu } from "./gruppen"
 import type { EinladungInfo, MeineGruppe } from "./gruppen"
 import { EinladungFrage } from "./gruppen-seite"
@@ -55,6 +58,7 @@ const BEST = "liegestuetze-365-best"
 const SAETZE = "liegestuetze-365-saetze"
 const ANSAGE = "liegestuetze-365-ansage"
 const EINFUEHRUNG = "liegestuetze-365-einfuehrung"
+const GEWICHT = "liegestuetze-365-gewicht"
 const ZURUFE_AUS = "liegestuetze-365-zurufe"
 const KEINE_ZURUFE: Zurufe = { bekommen: [], gesendet: {} }
 /** Etwa fünf Minuten; danach wird nichts mehr für die Testdaten gemerkt. */
@@ -141,6 +145,10 @@ const BEISPIEL_GUT: GutPerson[] = BEISPIEL
       { name: "Frau Planke", gut: [{ datum: "2027-01-14", tag: 14 }], offen: [] },
     ]
   : []
+
+const BEISPIEL_GEWICHT: Gewicht = BEISPIEL && FRAGE !== "ohnegewicht"
+  ? { wer: null, liste: [[-22, 80], [-15, 79.2], [-9, 79.6], [-2, 78.1]].map(([t, kg]) => ({ datum: plusTage(datumBerlin(), t), kg })) }
+  : KEIN_GEWICHT
 
 const BEISPIEL_LEUTE: VerwaltungStand = {
   offen: true,
@@ -273,10 +281,19 @@ export function App() {
     if (!BEISPIEL) schreib(BEST, best)
   }, [best])
 
+  /** Nur für die eigene Anzeige. Geht nie an den Online-Speicher. */
+  const [gewicht, setGewicht] = useState<Gewicht>(() => (BEISPIEL ? BEISPIEL_GEWICHT : ladeGewicht(lies(GEWICHT))))
+  useEffect(() => {
+    if (!BEISPIEL) schreib(GEWICHT, gewicht.liste.length ? gewicht : null)
+  }, [gewicht])
+  const gewichte = meinGewicht(gewicht, konto?.name ?? null)
+
   // Abgleich beim Öffnen, nach jedem Satz, beim Zurückkommen und wenn das Netz wieder da ist.
   const code = konto?.code
   const codeJetzt = useRef(code)
   codeJetzt.current = code
+  const nameJetzt = useRef(konto?.name)
+  nameJetzt.current = konto?.name
   const abgleich = useCallback(async () => {
     if (!code) return
     try {
@@ -291,7 +308,9 @@ export function App() {
       if (codeJetzt.current !== code) return
       setStand((s) => verbinde(s, { start, tage, versuche, gutschriften }))
       // Die Verwaltung kann einen Namen ändern.
+      const bisher = nameJetzt.current
       setKonto((k) => (k && k.name !== name ? { ...k, name } : k))
+      if (bisher && bisher !== name) setGewicht((g) => (g.wer === bisher.toLowerCase() ? gehoert(g.liste, name) : g))
       setHatPasswort(passwort !== false)
       if (passwort === false && !passwortGefragt.current) {
         passwortGefragt.current = true
@@ -515,6 +534,8 @@ export function App() {
         vorStart={l.phase === "vorher"}
         onKonto={(k) => {
           setKonto(k)
+          // Vor dem Anmelden Eingetragenes gehört jetzt zu diesem Konto.
+          setGewicht((g) => (g.wer === null && g.liste.length ? gehoert(g.liste, k.name) : g))
           setAnmelden(false)
         }}
         onSpaeter={() => setAnmelden(false)}
@@ -647,6 +668,12 @@ export function App() {
           <p className="rekord">
             {neue.length === 1 ? "Neues Abzeichen" : "Neue Abzeichen"}: {neue.map((a) => a.name).join(", ")}
           </p>
+        )}
+        {ergebnis.anzahl > 0 && (
+          <KiloSatz
+            kg={gedrueckt({ [heute]: stand.tage[heute] || ergebnis.anzahl }, gewichte)}
+            heute={!!stand.tage[heute]}
+          />
         )}
         {l.phase === "vorher" && <p>Das war zum Üben. Gezählt wird ab dem 1. Januar.</p>}
         {ergebnis.anzahl > 0 && (
@@ -808,6 +835,7 @@ export function App() {
           )}
           <Kalender stand={stand} heute={heute} training={trainingAlle} />
           <Statistik stand={stand} heute={heute} training={trainingAlle} />
+          <Kilos stand={stand} heute={heute} liste={gewichte} onListe={(liste) => setGewicht(gehoert(liste, konto?.name ?? null))} />
           <AbzeichenListe alle={alleAbzeichen} />
           {feedback && (
             <section className="feedback">
@@ -846,7 +874,8 @@ export function App() {
                 online={online}
                 hatPasswort={hatPasswort}
                 onPasswort={() => setPasswortOffen(true)}
-                onWeg={() => {
+                onWeg={(geloescht) => {
+                  if (geloescht) setGewicht(KEIN_GEWICHT)
                   setStand(LEER)
                   setBest({})
                   setSaetze([])
