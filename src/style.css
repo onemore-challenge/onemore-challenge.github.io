@@ -49,7 +49,11 @@ button:focus-visible { outline: 3px solid var(--fokus); outline-offset: 3px; }
 
 /* Rahmen mit Navigation */
 .app { height: 100dvh; max-width: 34rem; margin: auto; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
-.kopf { display: flex; align-items: center; gap: 10px; }
+.kopf { display: flex; align-items: center; justify-content: space-between; }
+.kopf > span { display: flex; align-items: center; gap: 10px; }
+.zahnrad { width: 48px; margin: -9px -11px -9px 0; padding: 11px; color: var(--leise); }
+.zahnrad svg { display: block; width: 26px; height: 26px; }
+.zahnrad[aria-pressed="true"] { color: var(--text); }
 .app > .kopf { padding: calc(20px + env(safe-area-inset-top)) var(--rand) 12px; }
 .zeichen { height: 30px; }
 .wort { height: 15px; }
@@ -165,6 +169,7 @@ button:disabled { opacity: 0.55; }
 .rang small { display: block; font-size: 0.85rem; font-weight: 500; }
 .app > .seite { display: block; }
 .app > .seite > * + * { margin-top: 16px; }
+.app > .einstellungen > :is(section, h2) { margin-top: 32px; }
 .keil { display: block; height: min(34dvh, 340px); }
 
 /* Feier: Erst das O, dann kommt das Plus dazu. */

@@ -36,7 +36,7 @@ import { Heute } from "./heute"
 import { Jahr } from "./jahr"
 import { Kalender } from "./kalender-ansicht"
 import { Anmelden, KontoBereich, PasswortSetzen } from "./konto"
-import { Kopf } from "./logo"
+import { Kopf, Zahnrad } from "./logo"
 import { abgleichen, fehlerText, gruppeAusAdresse, holeBestwerte, holeFeedback, holeGruppen, holeGutschriften, holeTraining, holeWettbewerbe, holeZurufe, istWeg, ladeKonto, rufe, sendeSaetze, starteNeu, verbinde, zurufText } from "./online"
 import type { Konto, Zeile, Zurufe } from "./online"
 import { Rangliste } from "./rangliste"
@@ -189,12 +189,16 @@ function anfang() {
 }
 
 const REITER = ["Heute", "Challenges", "Rangliste", "Mein Jahr"] as const
-type Reiter = (typeof REITER)[number]
+/** Die Einstellungen öffnet das Zahnrad oben, sie stehen nicht unten in der Leiste. */
+type Reiter = (typeof REITER)[number] | "Einstellungen"
 
 export function App() {
   const [stand, setStand] = useState(anfang)
   const [heute, setHeute] = useState(() => datumBerlin())
   const [reiter, setReiter] = useState<Reiter>("Heute")
+  /** Dorthin geht es aus den Einstellungen zurück. */
+  const davor = useRef<Reiter>("Heute")
+  if (reiter !== "Einstellungen") davor.current = reiter
   const [aufbau, setAufbau] = useState<{ art: Art | null } | null>(null)
   const [satz, setSatz] = useState<{
     ton: Ton
@@ -723,19 +727,61 @@ export function App() {
     )
   }
 
+  const kontoBereich = konto && (
+    <KontoBereich
+      konto={konto}
+      online={online}
+      hatPasswort={hatPasswort}
+      onPasswort={() => setPasswortOffen(true)}
+      onWeg={(geloescht) => {
+        if (geloescht) setGewicht(KEIN_GEWICHT)
+        setStand(LEER)
+        setBest({})
+        setSaetze([])
+        setBestliste([])
+        setZurufe(KEINE_ZURUFE)
+        setWettbewerbe(null)
+        setGruppen(null)
+        setFeedback(null)
+        setUnterseite(null)
+        setAuswahl(null)
+        setFrage(null)
+        setTraining({})
+        setKonto(null)
+        setHatPasswort(true)
+        passwortGefragt.current = false
+        setOnline("offen")
+        setReiter("Heute")
+        setAnmelden(true)
+      }}
+    />
+  )
+
   return (
     <div className="app">
-      <Kopf />
+      <Kopf>
+        <button
+          className="zahnrad"
+          aria-label="Einstellungen"
+          aria-pressed={reiter === "Einstellungen"}
+          onClick={() => {
+            setUnterseite(null)
+            setReiter("Einstellungen")
+          }}
+        >
+          <Zahnrad />
+        </button>
+      </Kopf>
       {reiter === "Heute" && (
         <Heute
           lage={l}
           post={hinweis(feedback)?.text ?? ""}
           onPost={() => {
             setUnterseite(hinweis(feedback)?.ziel ?? null)
-            setReiter("Mein Jahr")
+            setReiter("Einstellungen")
           }}
           zuruf={zurufeAus ? "" : zurufText(zurufe.bekommen)}
-          onAppSchuld={feedback ? () => { setUnterseite("feedback"); setReiter("Mein Jahr") } : undefined}
+          onAppSchuld={feedback ? () => { setUnterseite("feedback"); setReiter("Einstellungen") } : undefined}
           onZaehlen={() => setAufbau({ art: null })}
           onNeu={async () => {
             if (code) {
@@ -792,13 +838,13 @@ export function App() {
           onGruppe={tuGruppe}
         />
       )}
-      {reiter === "Mein Jahr" && unterseite === "feedback" && feedback && (
+      {reiter === "Einstellungen" && unterseite === "feedback" && feedback && (
         <FeedbackSeite meine={feedback.meine} onAktion={tuFeedback} onZurueck={() => setUnterseite(null)} />
       )}
-      {reiter === "Mein Jahr" && unterseite === "postfach" && feedback?.postfach && (
+      {reiter === "Einstellungen" && unterseite === "postfach" && feedback?.postfach && (
         <Postfach alle={feedback.postfach} onAktion={tuFeedback} onZurueck={() => setUnterseite(null)} />
       )}
-      {reiter === "Mein Jahr" && unterseite === "gutschrift" && (
+      {reiter === "Einstellungen" && unterseite === "gutschrift" && (
         <GutschriftSeite
           laden={() => (code ? holeGutschriften(code) : Promise.resolve(BEISPIEL_GUT))}
           onGut={async (wen, datum, gut) => {
@@ -814,7 +860,7 @@ export function App() {
           onZurueck={() => setUnterseite(null)}
         />
       )}
-      {reiter === "Mein Jahr" && unterseite === "verwaltung" && (
+      {reiter === "Einstellungen" && unterseite === "verwaltung" && (
         <VerwaltungSeite
           laden={() => (code ? rufe<VerwaltungStand>("verwaltung", { code }) : Promise.resolve(BEISPIEL_LEUTE))}
           onAktion={async ({ fn, ...angaben }) => {
@@ -828,6 +874,13 @@ export function App() {
       )}
       {reiter === "Mein Jahr" && !unterseite && (
         <Jahr lage={l} best={best} besterTag={Math.max(0, ...Object.values(stand.tage))}>
+          {online === "weg" && kontoBereich}
+          {konto && online === "fehler" && (
+            <p role="status" className="fehler">
+              Dein Stand ist noch nicht online gespeichert. Ich versuche es wieder, sobald du die
+              App öffnest.
+            </p>
+          )}
           {inhalt && (
             <button className="neben links" onClick={() => setBildOffen(true)}>
               Bild teilen
@@ -837,6 +890,19 @@ export function App() {
           <Statistik stand={stand} heute={heute} training={trainingAlle} />
           <Kilos stand={stand} heute={heute} liste={gewichte} onListe={(liste) => setGewicht(gehoert(liste, konto?.name ?? null))} />
           <AbzeichenListe alle={alleAbzeichen} />
+          {!konto && (
+            <button className="neben links" onClick={() => setAnmelden(true)}>
+              Anmelden und online speichern
+            </button>
+          )}
+        </Jahr>
+      )}
+      {reiter === "Einstellungen" && !unterseite && (
+        <main className="seite einstellungen">
+          <button className="neben links" onClick={() => setReiter(davor.current)}>
+            Zurück
+          </button>
+          <h1>Einstellungen</h1>
           {feedback && (
             <section className="feedback">
               <h2>Feedback</h2>
@@ -861,55 +927,8 @@ export function App() {
               )}
             </section>
           )}
-          {konto ? (
-            <>
-              {online === "fehler" && (
-                <p role="status" className="fehler">
-                  Dein Stand ist noch nicht online gespeichert. Ich versuche es wieder, sobald du die
-                  App öffnest.
-                </p>
-              )}
-              <KontoBereich
-                konto={konto}
-                online={online}
-                hatPasswort={hatPasswort}
-                onPasswort={() => setPasswortOffen(true)}
-                onWeg={(geloescht) => {
-                  if (geloescht) setGewicht(KEIN_GEWICHT)
-                  setStand(LEER)
-                  setBest({})
-                  setSaetze([])
-                  setBestliste([])
-                  setZurufe(KEINE_ZURUFE)
-                  setWettbewerbe(null)
-                  setGruppen(null)
-                  setFeedback(null)
-                  setUnterseite(null)
-                  setAuswahl(null)
-                  setFrage(null)
-                  setTraining({})
-                  setKonto(null)
-                  setHatPasswort(true)
-                  passwortGefragt.current = false
-                  setOnline("offen")
-                  setReiter("Heute")
-                  setAnmelden(true)
-                }}
-              />
-            </>
-          ) : (
-            <button className="neben links" onClick={() => setAnmelden(true)}>
-              Anmelden und online speichern
-            </button>
-          )}
-          <button className="neben links" onClick={() => setEinfuehrung(true)}>
-            So funktioniert es
-          </button>
-          <button className="neben links" onClick={() => setDatenschutz(true)}>
-            Kontakt und Datenschutz
-          </button>
-          <Startbildschirm />
           <ErinnerungWahl />
+          <Startbildschirm />
           <h2>Zurufe von anderen</h2>
           <div className="umschalter">
             {[false, true].map((aus) => (
@@ -940,7 +959,20 @@ export function App() {
               </button>
             ))}
           </div>
-        </Jahr>
+          {kontoBereich}
+          {!konto && (
+            <button className="neben links" onClick={() => setAnmelden(true)}>
+              Anmelden und online speichern
+            </button>
+          )}
+          <h2>Über die App</h2>
+          <button className="neben links" onClick={() => setEinfuehrung(true)}>
+            So funktioniert es
+          </button>
+          <button className="neben links" onClick={() => setDatenschutz(true)}>
+            Kontakt und Datenschutz
+          </button>
+        </main>
       )}
       <nav>
         {REITER.map((r) => (

@@ -11,7 +11,7 @@ export function DatenschutzSeite({ onZurueck }: { onZurueck: () => void }) {
       <section>
         <h2>Wer steckt dahinter?</h2>
         <p>
-          One More ist ein privates, kostenloses Projekt ohne Werbung. Am schnellsten erreichst du mich in der App unter „Mein Jahr“ mit „Feedback geben“. Ohne Konto geht es{" "}
+          One More ist ein privates, kostenloses Projekt ohne Werbung. Am schnellsten erreichst du mich in der App über das Zahnrad oben rechts mit „Feedback geben“. Ohne Konto geht es{" "}
           <a href={KONTAKT} target="_blank" rel="noreferrer">
             über GitHub
           </a>
@@ -46,7 +46,7 @@ export function DatenschutzSeite({ onZurueck }: { onZurueck: () => void }) {
       <section>
         <h2>Löschen und Fragen</h2>
         <p>
-          Unter „Mein Jahr“ löschst du dein Konto mit allen Daten jederzeit selbst. Bis dahin bleiben sie gespeichert. Du kannst auch fragen, was über dich gespeichert ist, oder es berichtigen lassen. Beschweren kannst du dich bei einer Datenschutzbehörde.
+          In den Einstellungen (Zahnrad oben rechts) löschst du dein Konto mit allen Daten jederzeit selbst. Bis dahin bleiben sie gespeichert. Du kannst auch fragen, was über dich gespeichert ist, oder es berichtigen lassen. Beschweren kannst du dich bei einer Datenschutzbehörde.
         </p>
       </section>
     </main>
